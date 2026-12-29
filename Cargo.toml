@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["contracts/guestbook"]
+members = ["common","contracts/guestbook"]
 
 [workspace.dependencies]
 freenet-stdlib = "0.12.4"

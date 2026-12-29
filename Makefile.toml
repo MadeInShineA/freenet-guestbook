@@ -13,6 +13,7 @@ skip_core_tasks = true
 WASM = "target/wasm32-unknown-unknown/release/guestbook.wasm"
 NODE_DIR = "/tmp/freenet-test"
 INITIAL_STATE = "Hello, Freenet!"
+TS_RS_EXPORT_DIR = "${CARGO_MAKE_WORKING_DIRECTORY}/ui/src/generated"
 
 [tasks.default]
 description = "List the tasks"
@@ -28,6 +29,8 @@ Tasks (cargo make <task>):
   ui-dev         Start the UI dev server (writes the key first)
   ui-build       Build the UI to ui/dist
   lint           Clippy on the contract, ESLint/oxlint on the UI
+  create-types   Generate TypeScript types from the Rust types
+  clean-types    Delete the generated TypeScript types
   clean-node     Delete the local node's data
 EOF
 '''
@@ -104,14 +107,14 @@ args = ["install"]
 
 [tasks.ui-dev]
 description = "Start the UI dev server"
-dependencies = ["key", "ui-install"]
+dependencies = ["key", "create-types", "ui-install"]
 cwd = "ui"
 command = "bun"
 args = ["run", "dev"]
 
 [tasks.ui-build]
 description = "Build the UI to ui/dist"
-dependencies = ["ui-install"]
+dependencies = ["create-types", "ui-install"]
 cwd = "ui"
 command = "bun"
 args = ["run", "build"]
@@ -132,6 +135,19 @@ args = ["run", "lint"]
 [tasks.lint]
 description = "Clippy on the contract, ESLint/oxlint on the UI"
 dependencies = ["lint-contract", "lint-ui"]
+
+[tasks.clean-types]
+description = "Delete the Generated TypeScript types"
+script = '''
+rm -rf "$TS_RS_EXPORT_DIR"
+'''
+
+[tasks.create-types]
+description = "Generate TypeScript types from the Rust types"
+dependencies = ["clean-types"]
+script = '''
+cargo test -p guestbook-common --features ts-rs
+'''
 
 [tasks.dev]
 description = "Build, publish locally and start the UI"

@@ -1,0 +1,15 @@
+[package]
+name = "guestbook"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["freenet-main-contract", "contract"]
+freenet-main-contract = []
+contract = ["freenet-stdlib/contract"]
+
+[dependencies]
+freenet-stdlib = { workspace = true }

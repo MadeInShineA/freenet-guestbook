@@ -1,0 +1,138 @@
+# Development workflow for the Freenet guestbook.
+# Run from the project root, inside the dev shell:  cargo make <task>
+#
+# Typical loop (two terminals):
+#   1. cargo make node      # local Freenet node (stops if the system service is running)
+#   2. cargo make dev       # build contract, write its key, publish it locally, start the UI
+
+[config]
+default_to_workspace = false
+skip_core_tasks = true
+
+[env]
+WASM = "target/wasm32-unknown-unknown/release/guestbook.wasm"
+NODE_DIR = "/tmp/freenet-test"
+INITIAL_STATE = "Hello, Freenet!"
+
+[tasks.default]
+description = "List the tasks"
+script = '''
+cat <<'EOF'
+Tasks (cargo make <task>):
+  contract       Build the contract to WASM
+  key            Build the contract and write its key to ui/.env.development.local
+  node           Run a local-only Freenet node (data in $NODE_DIR)
+  publish-local  Publish the contract to the local node with the initial state
+  dev            contract + key + publish-local + UI dev server
+  ui-install     Install the UI's packages
+  ui-dev         Start the UI dev server (writes the key first)
+  ui-build       Build the UI to ui/dist
+  lint           Clippy on the contract, ESLint/oxlint on the UI
+  clean-node     Delete the local node's data
+EOF
+'''
+
+# ---------- Contract ----------
+
+[tasks.contract]
+description = "Build the contract to WASM"
+command = "cargo"
+args = ["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "guestbook"]
+
+[tasks.key]
+description = "Write the contract key to ui/.env.development.local"
+dependencies = ["contract"]
+script = '''
+set -e
+KEY=$(fdev get-contract-id --code "$WASM")
+printf 'VITE_CONTRACT_KEY=%s\n' "$KEY" > ui/.env.development.local
+echo "Contract key: $KEY  (written to ui/.env.development.local)"
+'''
+
+# ---------- Local node ----------
+
+[tasks.check-local]
+private = true
+script = '''
+if systemctl is-active --quiet freenet-node; then
+  echo "freenet-node.service is running (real network on port 7509)."
+  echo "Stop it first:  sudo systemctl stop freenet-node"
+  exit 1
+fi
+'''
+
+[tasks.node]
+description = "Run a local-only Freenet node"
+dependencies = ["check-local"]
+script = '''
+set -e
+mkdir -p "$NODE_DIR/config" "$NODE_DIR/data" "$NODE_DIR/logs"
+exec freenet local \
+  --config-dir "$NODE_DIR/config" \
+  --data-dir "$NODE_DIR/data" \
+  --log-dir "$NODE_DIR/logs"
+'''
+
+[tasks.publish-local]
+description = "Publish the contract to the local node"
+dependencies = ["check-local", "contract"]
+script = '''
+set -e
+if ! ss -ltn | grep -q ':7509 '; then
+  echo "No node on port 7509. Start one in another terminal:  cargo make node"
+  exit 1
+fi
+mkdir -p "$NODE_DIR"
+printf '%s' "$INITIAL_STATE" > "$NODE_DIR/initial-state.txt"
+fdev publish --code "$WASM" contract --state "$NODE_DIR/initial-state.txt"
+'''
+
+[tasks.clean-node]
+description = "Delete the local node's data (stop the node first)"
+script = '''
+rm -rf "$NODE_DIR"
+echo "Removed $NODE_DIR"
+'''
+
+# ---------- UI ----------
+
+[tasks.ui-install]
+description = "Install the UI's packages"
+cwd = "ui"
+command = "bun"
+args = ["install"]
+
+[tasks.ui-dev]
+description = "Start the UI dev server"
+dependencies = ["key", "ui-install"]
+cwd = "ui"
+command = "bun"
+args = ["run", "dev"]
+
+[tasks.ui-build]
+description = "Build the UI to ui/dist"
+dependencies = ["ui-install"]
+cwd = "ui"
+command = "bun"
+args = ["run", "build"]
+
+# ---------- Combined ----------
+[tasks.lint-contract]
+private = true
+command = "cargo"
+args = ["clippy", "--target", "wasm32-unknown-unknown", "-p", "guestbook"]
+
+[tasks.lint-ui]
+private = true
+dependencies = ["ui-install"]
+cwd = "ui"
+command = "bun"
+args = ["run", "lint"]
+
+[tasks.lint]
+description = "Clippy on the contract, ESLint/oxlint on the UI"
+dependencies = ["lint-contract", "lint-ui"]
+
+[tasks.dev]
+description = "Build, publish locally and start the UI"
+dependencies = ["key", "publish-local", "ui-dev"]

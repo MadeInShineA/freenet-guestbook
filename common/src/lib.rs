@@ -21,8 +21,8 @@ macro_rules! ts_constants {
   }
 
 ts_constants! {
-    pub const MAX_USERNAME_LEN: usize = 50;
-    pub const MAX_CONTENT_LEN: usize = 500;
+    const MAX_USERNAME_LEN: usize = 50;
+    const MAX_CONTENT_LEN: usize = 500;
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]

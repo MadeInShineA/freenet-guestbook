@@ -1,9 +1,16 @@
 use serde::{Deserialize, Serialize};
 
+/// Declares constants and mirrors them to TypeScript, since `ts-rs` only exports types.
+/// Invoke it only once: each invocation overwrites `constants.ts`.
 macro_rules! ts_constants {
-      ($($vis:vis const $name:ident: $ty:ty = $value:expr;)+) => {
-          $($vis const $name: $ty = $value;)+
+      ($($visibility:vis const $name:ident: $type:ty = $value:expr;)+) => {
+          // Output the constants in Rust
+          $($visibility const $name: $type = $value;)+
 
+          // Export constants to `TS_RS_EXPORT_DIR/constants.ts`
+
+          // Not a real test: `cargo make create-types` runs it to write constants.ts,
+          // the same way ts-rs exports types
           #[cfg(all(test, feature = "ts-rs"))]
           #[test]
           fn export_constants() {

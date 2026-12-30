@@ -1,4 +1,5 @@
 use freenet_stdlib::prelude::*;
+use guestbook_common::GuestBook;
 
 struct Contract;
 
@@ -9,7 +10,7 @@ impl ContractInterface for Contract {
         state: State<'static>,
         _related: RelatedContracts<'static>,
     ) -> Result<ValidateResult, ContractError> {
-        match std::str::from_utf8(state.as_ref()) {
+        match serde_json::from_slice::<GuestBook>(state.as_ref()) {
             Ok(_) => Ok(ValidateResult::Valid),
             Err(_) => Ok(ValidateResult::Invalid),
         }
@@ -20,16 +21,30 @@ impl ContractInterface for Contract {
         state: State<'static>,
         data: Vec<UpdateData<'static>>,
     ) -> Result<UpdateModification<'static>, ContractError> {
-        let mut new = state.as_ref().to_vec();
+        let mut current_guestbook: GuestBook =
+            serde_json::from_slice(state.as_ref()).map_err(|_| ContractError::InvalidUpdate)?;
+
         for d in data {
             match d {
-                UpdateData::State(s) => new = s.as_ref().to_vec(),
-                UpdateData::Delta(d) => new = d.as_ref().to_vec(),
+                UpdateData::State(state) => {
+                    let state_guestbook =
+                        serde_json::from_slice(&state).map_err(|_| ContractError::InvalidState)?;
+                    current_guestbook.merge(state_guestbook);
+                }
+                UpdateData::Delta(delta) => {
+                    let delta_guestbook =
+                        serde_json::from_slice(&delta).map_err(|_| ContractError::InvalidUpdate)?;
+                    current_guestbook.merge(delta_guestbook);
+                }
                 _ => {}
             }
         }
-        std::str::from_utf8(&new).map_err(|_| ContractError::InvalidUpdate)?;
-        Ok(UpdateModification::valid(new.into()))
+
+        Ok(UpdateModification::valid(
+            serde_json::to_vec(&current_guestbook)
+                .map_err(|_| ContractError::InvalidUpdate)?
+                .into(),
+        ))
     }
 
     fn summarize_state(
@@ -42,8 +57,28 @@ impl ContractInterface for Contract {
     fn get_state_delta(
         _params: Parameters<'static>,
         state: State<'static>,
-        _summary: StateSummary<'static>,
+        summary: StateSummary<'static>,
     ) -> Result<StateDelta<'static>, ContractError> {
-        Ok(StateDelta::from(state.as_ref().to_vec()))
+        let our_guestbook: GuestBook =
+            serde_json::from_slice(state.as_ref()).map_err(|_| ContractError::InvalidState)?;
+
+        let their_guestbook: GuestBook =
+            serde_json::from_slice(summary.as_ref()).map_err(|_| ContractError::InvalidState)?;
+
+        let mut missing_messages = Vec::new();
+
+        for message in our_guestbook.messages.into_iter() {
+            if !their_guestbook.messages.contains(&message) {
+                missing_messages.push(message);
+            }
+        }
+
+        let delta = GuestBook {
+            messages: missing_messages,
+        };
+
+        Ok(StateDelta::from(
+            serde_json::to_vec(&delta).map_err(|_| ContractError::InvalidState)?,
+        ))
     }
 }

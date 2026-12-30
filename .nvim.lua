@@ -36,3 +36,12 @@ local conform = require("conform")
 for _, ft in ipairs({ "vue", "typescript", "javascript", "css", "json", "html" }) do
   conform.formatters_by_ft[ft] = { "prettier" }
 end
+
+-- rust-analyzer: enable the ts-rs feature so the export code is analyzed
+vim.lsp.config("rust_analyzer", {
+  settings = {
+    ["rust-analyzer"] = {
+      cargo = { features = { "guestbook-common/ts-rs" } },
+    },
+  },
+})

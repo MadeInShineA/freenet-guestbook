@@ -87,7 +87,11 @@ const handler: ResponseHandler = {
 }
 
 onMounted(() => {
-  api = new FreenetWsApi(new URL('ws://127.0.0.1:7509/v1/contract/command'), handler)
+  const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const url = new URL(`${protocol}://${location.host}/v1/contract/command`)
+
+  // The empty token stops the library from reading cookies, which Freenet's sandbox forbids
+  api = new FreenetWsApi(url, handler, '')
 })
 </script>
 

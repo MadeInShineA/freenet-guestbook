@@ -22,7 +22,7 @@ script = '''
 cat <<'EOF'
 Tasks (cargo make <task>):
   contract       Build the contract to WASM
-  key            Build the contract and write its key to ui/.env.development.local
+  key            Build the contract and write its key to ui/.env.local
   node           Run a local-only Freenet node (data in $NODE_DIR)
   publish-local  Publish the contract to the local node with the initial state
   dev            contract + key + publish-local + UI dev server
@@ -44,13 +44,13 @@ command = "cargo"
 args = ["build", "--release", "--target", "wasm32-unknown-unknown", "-p", "guestbook"]
 
 [tasks.key]
-description = "Write the contract key to ui/.env.development.local"
+description = "Write the contract key to ui/.env.local"
 dependencies = ["contract"]
 script = '''
 set -e
 KEY=$(fdev get-contract-id --code "$WASM")
-printf 'VITE_CONTRACT_KEY=%s\n' "$KEY" > ui/.env.development.local
-echo "Contract key: $KEY  (written to ui/.env.development.local)"
+printf 'VITE_CONTRACT_KEY=%s\n' "$KEY" > ui/.env.local
+echo "Contract key: $KEY  (written to ui/.env.local)"
 '''
 
 # ---------- Local node ----------
@@ -110,14 +110,14 @@ args = ["install"]
 
 [tasks.ui-dev]
 description = "Start the UI dev server"
-dependencies = ["key", "create-types", "ui-install"]
+dependencies = ["key", "check-local", "create-types", "ui-install"]
 cwd = "ui"
 command = "bun"
 args = ["run", "dev"]
 
 [tasks.ui-build]
 description = "Build the UI to ui/dist"
-dependencies = ["create-types", "ui-install"]
+dependencies = ["key", "create-types", "ui-install"]
 cwd = "ui"
 command = "bun"
 args = ["run", "build"]

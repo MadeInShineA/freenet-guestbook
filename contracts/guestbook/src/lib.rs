@@ -11,8 +11,8 @@ impl ContractInterface for Contract {
         _related: RelatedContracts<'static>,
     ) -> Result<ValidateResult, ContractError> {
         match serde_json::from_slice::<GuestBook>(state.as_ref()) {
-            Ok(_) => Ok(ValidateResult::Valid),
-            Err(_) => Ok(ValidateResult::Invalid),
+            Ok(guestbook) if guestbook.is_valid() => Ok(ValidateResult::Valid),
+            _ => Ok(ValidateResult::Invalid),
         }
     }
 

@@ -13,6 +13,8 @@ import {
 } from '@freenetorg/freenet-stdlib'
 
 import type { GuestBook } from './generated/GuestBook'
+import { MAX_USERNAME_LEN } from './generated/constants'
+import { MAX_CONTENT_LEN } from './generated/constants'
 
 const instanceKey = ContractKey.fromInstanceId(import.meta.env.VITE_CONTRACT_KEY)
 let contract_key: ContractKey | null = null
@@ -21,7 +23,7 @@ let summary: number[] = []
 const status = ref('connecting…')
 const guest_book = ref<GuestBook | null>(null)
 const username = ref('')
-const draft = ref('')
+const message_draft = ref('')
 
 const text_decoder = new TextDecoder()
 const text_encoder = new TextEncoder()
@@ -43,7 +45,11 @@ async function send() {
   try {
     const delta: GuestBook = {
       messages: [
-        { sender: { username: username.value }, content: draft.value, created_at: Date.now() },
+        {
+          sender: { username: username.value },
+          content: message_draft.value,
+          created_at: Date.now(),
+        },
       ],
     }
     const delta_bytes = Array.from(text_encoder.encode(JSON.stringify(delta)))
@@ -102,11 +108,23 @@ onMounted(() => {
     <form @submit.prevent="send">
       <div>
         <label for="username">Username: </label>
-        <input id="username" v-model="username" placeholder="Username" required />
+        <input
+          id="username"
+          v-model="username"
+          :maxlength="MAX_USERNAME_LEN"
+          placeholder="Username"
+          required
+        />
       </div>
       <div>
         <label for="message">Message: </label>
-        <input id="message" v-model="draft" placeholder="Message" required />
+        <input
+          id="message"
+          v-model="message_draft"
+          :maxlength="MAX_CONTENT_LEN"
+          placeholder="Message"
+          required
+        />
       </div>
       <div>
         <button>Send</button>

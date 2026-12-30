@@ -87,7 +87,16 @@ onMounted(() => {
 
 <template>
   <main>
-    <h1>My personal guestbook</h1>
+    <h1>Welcome to my personal guestbook</h1>
+    <p>This website is hosted on <a href="https://freenet.org" target="_blank">Freenet</a>.</p>
+    <p>
+      Go to my
+      <a
+        href="https://web.freenet.org/v1/contract/web/BQ1iZ75gvQUs69ZASMznK5tPZeG3JCSCrZh1rjX6mu39/"
+        target="_blank"
+        >personal website
+      </a>
+    </p>
     <p>Status: {{ status }}</p>
 
     <form @submit.prevent="send">
@@ -118,3 +127,13 @@ onMounted(() => {
     </ul>
   </main>
 </template>
+
+<style scooped>
+body {
+  max-width: 50rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+  color: #222;
+  background: #fdfcf8;
+}
+</style>

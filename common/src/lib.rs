@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use serde::{Deserialize, Serialize};
 
 /// Declares constants and mirrors them to TypeScript, since `ts-rs` only exports types.
@@ -54,6 +56,24 @@ pub struct GuestBook {
     pub messages: Vec<Message>,
 }
 
+impl Ord for Message {
+    /// Newest first, ties broken by username, then content,
+    /// so that all nodes end up with the same order
+    fn cmp(&self, other: &Self) -> Ordering {
+        other
+            .created_at
+            .cmp(&self.created_at)
+            .then_with(|| self.sender.username.cmp(&other.sender.username))
+            .then_with(|| self.content.cmp(&other.content))
+    }
+}
+
+impl PartialOrd for Message {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 impl Message {
     /// Returns `true` if the message:
     /// - has a `sender.username` of at most `MAX_USERNAME_LEN` characters
@@ -67,14 +87,12 @@ impl Message {
 impl GuestBook {
     /// Returns `true` if:
     /// - all messages are valid (see `Message::is_valid`)
+    /// - messages are sorted from newest to oldest, without duplicates
     /// - there are at most `MAX_NUMBER_OF_MESSAGES` messages
     pub fn is_valid(&self) -> bool {
         self.messages.iter().all(|message| message.is_valid())
+            && self.messages.is_sorted_by(|a, b| a < b)
             && self.messages.len() <= MAX_NUMBER_OF_MESSAGES
-    }
-
-    fn retain_valid_messages(&mut self) {
-        self.messages.retain(|message| message.is_valid());
     }
 
     /// Merges the messages of `other` into this guestbook:
@@ -82,25 +100,15 @@ impl GuestBook {
     /// - sorts from newest to oldest
     /// - removes all duplicates, including those already in this guestbook
     /// - keeps only the newest `MAX_NUMBER_OF_MESSAGES` messages
-    pub fn merge(&mut self, mut other: GuestBook) {
-        // Drop the incoming messages that are invalid
-        other.retain_valid_messages();
-        for message in other.messages {
-            if !self.messages.contains(&message) {
-                self.messages.push(message);
-            }
-        }
+    pub fn merge(&mut self, other: GuestBook) {
+        // Add the incoming messages, except the invalid ones
+        self.messages
+            .extend(other.messages.into_iter().filter(Message::is_valid));
 
-        // Sort the messages from newest to oldest
-        // Ties are broken by username, then content, so that all nodes end up with the same order
-        self.messages.sort_by(|a, b| {
-            b.created_at
-                .cmp(&a.created_at)
-                .then_with(|| a.sender.username.cmp(&b.sender.username))
-                .then_with(|| a.content.cmp(&b.content))
-        });
+        // Sort the messages (see `Message::cmp`), which puts duplicates next to each other
+        self.messages.sort();
 
-        // Remove leftover duplicates
+        // Remove duplicated messages
         self.messages.dedup();
 
         // Keep only the newest `MAX_NUMBER_OF_MESSAGES` messages

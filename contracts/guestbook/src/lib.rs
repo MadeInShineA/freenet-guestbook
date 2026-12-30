@@ -62,8 +62,13 @@ impl ContractInterface for Contract {
         let our_guestbook: GuestBook =
             serde_json::from_slice(state.as_ref()).map_err(|_| ContractError::InvalidState)?;
 
-        let their_guestbook: GuestBook =
-            serde_json::from_slice(summary.as_ref()).map_err(|_| ContractError::InvalidState)?;
+        let their_guestbook: GuestBook = if summary.as_ref().is_empty() {
+            GuestBook {
+                messages: Vec::new(),
+            }
+        } else {
+            serde_json::from_slice(summary.as_ref()).map_err(|_| ContractError::InvalidState)?
+        };
 
         let mut missing_messages = Vec::new();
 

@@ -16,6 +16,7 @@ import type { GuestBook } from './generated/GuestBook'
 
 const instanceKey = ContractKey.fromInstanceId(import.meta.env.VITE_CONTRACT_KEY)
 let contract_key: ContractKey | null = null
+let summary: number[] = []
 
 const status = ref('connecting…')
 const guest_book = ref<GuestBook | null>(null)
@@ -30,6 +31,7 @@ let api: FreenetWsApi
 async function load() {
   const res = await api.get(new GetRequest(instanceKey, false))
   contract_key = res.key
+  summary = res.state
   guest_book.value = JSON.parse(text_decoder.decode(new Uint8Array(res.state))) as GuestBook
 }
 
@@ -61,7 +63,7 @@ const handler: ResponseHandler = {
     status.value = 'connected'
     try {
       await load()
-      if (contract_key) await api.subscribe(new SubscribeRequest(contract_key))
+      if (contract_key) await api.subscribe(new SubscribeRequest(contract_key, summary))
     } catch (e) {
       status.value = 'load failed: ' + String(e)
     }

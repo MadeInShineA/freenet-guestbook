@@ -30,6 +30,7 @@ macro_rules! ts_constants {
 ts_constants! {
     const MAX_USERNAME_LEN: usize = 50;
     const MAX_CONTENT_LEN: usize = 500;
+    const MAX_NUMBER_OF_MESSAGES: usize = 500;
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -62,7 +63,10 @@ impl Message {
 
 impl GuestBook {
     pub fn is_valid(&self) -> bool {
+        // Return if all messages are valid
+        // and number of messages <= `MAX_NUMBER_OF_MESSAGES`
         self.messages.iter().all(|message| message.is_valid())
+            && self.messages.len() <= MAX_NUMBER_OF_MESSAGES
     }
 
     pub fn merge(&mut self, other: GuestBook) {
@@ -72,11 +76,15 @@ impl GuestBook {
             }
         }
 
+        // Sort the messages from newest to oldest
         self.messages.sort_by(|a, b| {
-            a.created_at
-                .cmp(&b.created_at)
+            b.created_at
+                .cmp(&a.created_at)
                 .then_with(|| a.sender.username.cmp(&b.sender.username))
                 .then_with(|| a.content.cmp(&b.content))
         });
+
+        // Keep only the newest `MAX_NUMBER_OF_MESSAGES` messages
+        self.messages.truncate(MAX_NUMBER_OF_MESSAGES);
     }
 }

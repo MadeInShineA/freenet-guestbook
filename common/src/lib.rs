@@ -77,6 +77,7 @@ impl GuestBook {
         }
 
         // Sort the messages from newest to oldest
+        // Ties are broken by username, then content, so that all nodes end up with the same order
         self.messages.sort_by(|a, b| {
             b.created_at
                 .cmp(&a.created_at)

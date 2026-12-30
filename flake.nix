@@ -67,6 +67,8 @@
             vue-language-server
             vscode-langservers-extracted
             vtsls
+
+            jq
           ];
 
         };

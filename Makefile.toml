@@ -13,6 +13,7 @@ skip_core_tasks = true
 WASM = "target/wasm32-unknown-unknown/release/guestbook.wasm"
 NODE_DIR = "/tmp/freenet-test"
 INITIAL_STATE = "contracts/guestbook/initial_state.json"
+COMPACT_INITIAL_STATE = "target/initial_state.json"
 TS_RS_EXPORT_DIR = "${CARGO_MAKE_WORKING_DIRECTORY}/ui/src/generated"
 
 [tasks.default]
@@ -85,7 +86,11 @@ if ! ss -ltn | grep -q ':7509 '; then
   echo "No node on port 7509. Start one in another terminal:  cargo make node"
   exit 1
 fi
-fdev publish --code "$WASM" contract --state "$INITIAL_STATE"
+
+# The contract only accepts its exact bytes. Remove extra spaces or final line break
+jq -cj . "$INITIAL_STATE" > "$COMPACT_INITIAL_STATE"
+
+fdev publish --code "$WASM" contract --state "$COMPACT_INITIAL_STATE"
 '''
 
 [tasks.clean-node]

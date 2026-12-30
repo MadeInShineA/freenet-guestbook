@@ -5,15 +5,23 @@ struct Contract;
 
 #[contract]
 impl ContractInterface for Contract {
-    /// Accepts the state only if it parses as a `GuestBook` and is valid
-    /// (see `GuestBook::is_valid`)
+    /// Accepts the state only if:
+    /// - it parses as a `GuestBook`
+    /// - the guestbook is valid (see `GuestBook::is_valid`)
+    /// - its bytes are exactly the ones we would write for this guestbook
     fn validate_state(
         _params: Parameters<'static>,
         state: State<'static>,
         _related: RelatedContracts<'static>,
     ) -> Result<ValidateResult, ContractError> {
         match serde_json::from_slice::<GuestBook>(state.as_ref()) {
-            Ok(guestbook) if guestbook.is_valid() => Ok(ValidateResult::Valid),
+            Ok(guestbook)
+                if guestbook.is_valid()
+                    && serde_json::to_vec(&guestbook)
+                        .is_ok_and(|bytes| bytes == state.as_ref()) =>
+            {
+                Ok(ValidateResult::Valid)
+            }
             _ => Ok(ValidateResult::Invalid),
         }
     }

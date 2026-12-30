@@ -94,8 +94,9 @@ impl GuestBook {
     }
 
     /// Merges the messages of `other` into this guestbook:
-    /// - ignores invalid messages and duplicates
+    /// - ignores the invalid messages of `other`
     /// - sorts from newest to oldest
+    /// - removes all duplicates, including those already in this guestbook
     /// - keeps only the newest `MAX_NUMBER_OF_MESSAGES` messages
     pub fn merge(&mut self, mut other: GuestBook, now_ms: u64) {
         // Drop the incoming messages that are invalid
@@ -114,6 +115,9 @@ impl GuestBook {
                 .then_with(|| a.sender.username.cmp(&b.sender.username))
                 .then_with(|| a.content.cmp(&b.content))
         });
+
+        // Remove leftover duplicates
+        self.messages.dedup();
 
         // Keep only the newest `MAX_NUMBER_OF_MESSAGES` messages
         self.messages.truncate(MAX_NUMBER_OF_MESSAGES);

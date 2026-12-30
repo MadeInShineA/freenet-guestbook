@@ -1,12 +1,7 @@
 use freenet_stdlib::prelude::*;
-use guestbook_common::{GuestBook, MAX_FUTURE_MS_ON_VALIDATE};
+use guestbook_common::GuestBook;
 
 struct Contract;
-
-/// Current time of the node, in milliseconds
-fn now_ms() -> u64 {
-    freenet_stdlib::time::now().timestamp_millis().max(0) as u64
-}
 
 #[contract]
 impl ContractInterface for Contract {
@@ -18,9 +13,7 @@ impl ContractInterface for Contract {
         _related: RelatedContracts<'static>,
     ) -> Result<ValidateResult, ContractError> {
         match serde_json::from_slice::<GuestBook>(state.as_ref()) {
-            Ok(guestbook) if guestbook.is_valid(now_ms(), MAX_FUTURE_MS_ON_VALIDATE) => {
-                Ok(ValidateResult::Valid)
-            }
+            Ok(guestbook) if guestbook.is_valid() => Ok(ValidateResult::Valid),
             _ => Ok(ValidateResult::Invalid),
         }
     }
@@ -40,12 +33,12 @@ impl ContractInterface for Contract {
                 UpdateData::State(state) => {
                     let state_guestbook =
                         serde_json::from_slice(&state).map_err(|_| ContractError::InvalidState)?;
-                    current_guestbook.merge(state_guestbook, now_ms());
+                    current_guestbook.merge(state_guestbook);
                 }
                 UpdateData::Delta(delta) => {
                     let delta_guestbook =
                         serde_json::from_slice(&delta).map_err(|_| ContractError::InvalidUpdate)?;
-                    current_guestbook.merge(delta_guestbook, now_ms());
+                    current_guestbook.merge(delta_guestbook);
                 }
                 _ => {}
             }

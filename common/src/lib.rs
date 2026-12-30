@@ -33,13 +33,6 @@ ts_constants! {
     const MAX_NUMBER_OF_MESSAGES: usize = 500;
 }
 
-/// 5 minutes: incoming messages beyond this are dropped one by one in `GuestBook::merge`
-const MAX_FUTURE_MS_ON_UPDATE: u64 = 5 * 60 * 1000;
-
-/// 60 minutes: a single message dated further in the future makes `Contract::validate_state`
-/// reject the whole guestbook, so this leaves room for clock differences between nodes
-pub const MAX_FUTURE_MS_ON_VALIDATE: u64 = 60 * 60 * 1000;
-
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[cfg_attr(feature = "ts-rs", derive(ts_rs::TS), ts(export))]
 pub struct Sender {
@@ -62,18 +55,12 @@ pub struct GuestBook {
 }
 
 impl Message {
-    pub fn is_too_far_in_future(&self, now_ms: u64, max_future_ms: u64) -> bool {
-        self.created_at > now_ms.saturating_add(max_future_ms)
-    }
-
     /// Returns `true` if the message:
     /// - has a `sender.username` of at most `MAX_USERNAME_LEN` characters
     /// - has a `content` of at most `MAX_CONTENT_LEN` characters
-    /// - is not too far in the future (`created_at <= now_ms + max_future_ms`)
-    pub fn is_valid(&self, now_ms: u64, max_future_ms: u64) -> bool {
+    pub fn is_valid(&self) -> bool {
         self.sender.username.chars().count() <= MAX_USERNAME_LEN
             && self.content.chars().count() <= MAX_CONTENT_LEN
-            && !self.is_too_far_in_future(now_ms, max_future_ms)
     }
 }
 
@@ -81,25 +68,22 @@ impl GuestBook {
     /// Returns `true` if:
     /// - all messages are valid (see `Message::is_valid`)
     /// - there are at most `MAX_NUMBER_OF_MESSAGES` messages
-    pub fn is_valid(&self, now_ms: u64, max_future_ms: u64) -> bool {
-        self.messages
-            .iter()
-            .all(|message| message.is_valid(now_ms, max_future_ms))
+    pub fn is_valid(&self) -> bool {
+        self.messages.iter().all(|message| message.is_valid())
             && self.messages.len() <= MAX_NUMBER_OF_MESSAGES
     }
 
-    fn retain_valid_messages(&mut self, now_ms: u64, max_future_ms: u64) {
-        self.messages
-            .retain(|message| message.is_valid(now_ms, max_future_ms));
+    fn retain_valid_messages(&mut self) {
+        self.messages.retain(|message| message.is_valid());
     }
 
     /// Merges the messages of `other` into this guestbook:
     /// - ignores invalid messages and duplicates
     /// - sorts from newest to oldest
     /// - keeps only the newest `MAX_NUMBER_OF_MESSAGES` messages
-    pub fn merge(&mut self, mut other: GuestBook, now_ms: u64) {
+    pub fn merge(&mut self, mut other: GuestBook) {
         // Drop the incoming messages that are invalid
-        other.retain_valid_messages(now_ms, MAX_FUTURE_MS_ON_UPDATE);
+        other.retain_valid_messages();
         for message in other.messages {
             if !self.messages.contains(&message) {
                 self.messages.push(message);

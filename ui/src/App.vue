@@ -135,7 +135,7 @@ onMounted(() => {
     <p v-else-if="guest_book.messages.length === 0">No messages yet.</p>
     <ul v-else>
       <li
-        v-for="message in guest_book.messages.toReversed()"
+        v-for="message in guest_book.messages"
         :key="`${message.created_at}-${message.sender.username}-${message.content}`"
       >
         <strong>{{ message.sender.username }}: </strong>

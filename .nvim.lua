@@ -1,11 +1,24 @@
+-- Inlay hints (toggle with <space>h)
+local inlay_hints = {
+  inlayHints = {
+    parameterNames = { enabled = "literals" },
+    parameterTypes = { enabled = true },
+    variableTypes = { enabled = true },
+    functionLikeReturnTypes = { enabled = true },
+  },
+}
+
 -- vtsls: load the Vue TypeScript plugin and attach to .vue files,
 -- so TypeScript in <script> works together with vue_ls.
 vim.lsp.config("vtsls", {
   filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact", "vue" },
+  settings = {
+    typescript = inlay_hints,
+    javascript = inlay_hints,
+  },
   before_init = function(_, config)
     local bin = vim.fn.exepath("vue-language-server")
     if bin == "" then return end
-    -- /nix/store/…-vue-language-server-X/bin/vue-language-server → package root
     local root = vim.fn.fnamemodify(vim.fn.resolve(bin), ":h:h")
     config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
       vtsls = { tsserver = { globalPlugins = { {

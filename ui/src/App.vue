@@ -85,12 +85,21 @@ onMounted(() => {
 
 <template>
   <main>
+    <h1>My personal guestbook</h1>
     <p>Status: {{ status }}</p>
 
     <form @submit.prevent="send">
-      <input v-model="username" placeholder="Username" required />
-      <input v-model="draft" placeholder="Message" required />
-      <button>Send</button>
+      <div>
+        <label for="username">Username: </label>
+        <input id="username" v-model="username" placeholder="Username" required />
+      </div>
+      <div>
+        <label for="message">Message: </label>
+        <input id="message" v-model="draft" placeholder="Message" required />
+      </div>
+      <div>
+        <button>Send</button>
+      </div>
     </form>
 
     <p v-if="!guest_book">Loading...</p>

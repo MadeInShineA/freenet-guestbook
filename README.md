@@ -1,6 +1,7 @@
 # Freenet guestbook
 
 [![Built With Nix](https://img.shields.io/badge/Built_With-Nix-5277C3.svg?logo=nixos&labelColor=73C3D5)](https://www.nixos.org/)
+[![Committed With GitButler](https://img.shields.io/badge/Committed_With-GitButler-1D1D1D.svg?labelColor=48A0A6)](https://gitbutler.com/)
 <a href="https://www.aihonestybadge.com" target="_blank" rel="noopener"><img src="https://www.aihonestybadge.com/badges/ai-assisted-small.svg" alt="AI Assisted" height="20"></a>
 [![License: MIT NON-AI](https://img.shields.io/badge/License-MIT_NON--AI-blue.svg)](LICENSE)
 

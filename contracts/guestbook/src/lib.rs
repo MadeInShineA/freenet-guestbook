@@ -16,6 +16,8 @@ impl ContractInterface for Contract {
         }
     }
 
+    /// Merges the incoming states and deltas into the current guestbook
+    /// (see `GuestBook::merge`). Other kinds of updates are ignored.
     fn update_state(
         _params: Parameters<'static>,
         state: State<'static>,
@@ -47,6 +49,8 @@ impl ContractInterface for Contract {
         ))
     }
 
+    /// Summarizes the state for other peers, so they can work out what we are missing.
+    /// The summary is currently the full state.
     fn summarize_state(
         _params: Parameters<'static>,
         state: State<'static>,
@@ -54,6 +58,8 @@ impl ContractInterface for Contract {
         Ok(StateSummary::from(state.as_ref().to_vec()))
     }
 
+    /// Compares our state with another peer's summary
+    /// and returns the messages they are missing
     fn get_state_delta(
         _params: Parameters<'static>,
         state: State<'static>,

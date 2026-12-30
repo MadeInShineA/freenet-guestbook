@@ -12,35 +12,45 @@ import {
   type ResponseHandler,
 } from '@freenetorg/freenet-stdlib'
 
+import type { GuestBook } from './generated/GuestBook'
+
 const instanceKey = ContractKey.fromInstanceId(import.meta.env.VITE_CONTRACT_KEY)
-let key: ContractKey | null = null
+let contract_key: ContractKey | null = null
 
 const status = ref('connecting…')
-const text = ref('')
+const guest_book = ref<GuestBook | null>(null)
+const username = ref('')
 const draft = ref('')
 
-const enc = new TextEncoder()
-const dec = new TextDecoder()
+const text_decoder = new TextDecoder()
+const text_encoder = new TextEncoder()
 
 let api: FreenetWsApi
 
 async function load() {
   const res = await api.get(new GetRequest(instanceKey, false))
-  key = res.key
-  text.value = dec.decode(new Uint8Array(res.state))
+  contract_key = res.key
+  guest_book.value = JSON.parse(text_decoder.decode(new Uint8Array(res.state))) as GuestBook
 }
 
 async function send() {
-  if (!key || !key.codePart()) {
+  if (!contract_key || !contract_key.codePart()) {
     status.value = "no code hash yet, so the update can't be sent"
     return
   }
   try {
-    const bytes = Array.from(enc.encode(draft.value))
+    const delta: GuestBook = {
+      messages: [
+        { sender: { username: username.value }, content: draft.value, created_at: Date.now() },
+      ],
+    }
+    const delta_bytes = Array.from(text_encoder.encode(JSON.stringify(delta)))
     await api.update(
-      new UpdateRequest(key, new UpdateData(UpdateDataType.DeltaUpdate, new DeltaUpdate(bytes))),
+      new UpdateRequest(
+        contract_key,
+        new UpdateData(UpdateDataType.DeltaUpdate, new DeltaUpdate(delta_bytes)),
+      ),
     )
-    draft.value = ''
   } catch (e) {
     status.value = 'update failed: ' + String(e)
   }
@@ -51,17 +61,16 @@ const handler: ResponseHandler = {
     status.value = 'connected'
     try {
       await load()
-      if (key) await api.subscribe(new SubscribeRequest(key))
+      if (contract_key) await api.subscribe(new SubscribeRequest(contract_key))
     } catch (e) {
       status.value = 'load failed: ' + String(e)
     }
   },
-  // Someone (this page, fdev, another tab) changed the state: fetch it again.
   onContractUpdateNotification: () => {
     load().catch((e) => (status.value = 'reload failed: ' + String(e)))
   },
   onContractNotFound: () => (status.value = 'contract not found'),
-  onErr: (e) => (status.value = 'error: ' + e.cause),
+  onErr: (error) => (status.value = 'error: ' + error.cause),
   onClose: (code, reason) => (status.value = `closed (${code}) ${reason}`),
   onContractGet: () => {},
   onContractPut: () => {},
@@ -77,10 +86,24 @@ onMounted(() => {
 <template>
   <main>
     <p>Status: {{ status }}</p>
-    <h1>{{ text }}</h1>
+
     <form @submit.prevent="send">
-      <input v-model="draft" placeholder="New text" />
-      <button>Update</button>
+      <input v-model="username" placeholder="Username" required />
+      <input v-model="draft" placeholder="Message" required />
+      <button>Send</button>
     </form>
+
+    <p v-if="!guest_book">Loading...</p>
+    <p v-else-if="guest_book.messages.length === 0">No messages yet.</p>
+    <ul v-else>
+      <li
+        v-for="message in guest_book.messages.toReversed()"
+        :key="`${message.created_at}-${message.sender.username}-${message.content}`"
+      >
+        <strong>{{ message.sender.username }}: </strong>
+        <small>{{ new Date(message.created_at).toLocaleString() }}</small>
+        <p>{{ message.content }}</p>
+      </li>
+    </ul>
   </main>
 </template>

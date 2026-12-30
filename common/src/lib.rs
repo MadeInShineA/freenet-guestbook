@@ -76,10 +76,12 @@ impl PartialOrd for Message {
 
 impl Message {
     /// Returns `true` if the message:
-    /// - has a `sender.username` of at most `MAX_USERNAME_LEN` characters
-    /// - has a `content` of at most `MAX_CONTENT_LEN` characters
+    /// - has a `sender.username` that is not blank and of at most `MAX_USERNAME_LEN` characters
+    /// - has a `content` that is not blank and of at most `MAX_CONTENT_LEN` characters
     pub fn is_valid(&self) -> bool {
-        self.sender.username.chars().count() <= MAX_USERNAME_LEN
+        !self.sender.username.trim().is_empty()
+            && self.sender.username.chars().count() <= MAX_USERNAME_LEN
+            && !self.content.trim().is_empty()
             && self.content.chars().count() <= MAX_CONTENT_LEN
     }
 }

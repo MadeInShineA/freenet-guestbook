@@ -98,13 +98,17 @@ onMounted(() => {
 <template>
   <main>
     <h1>Welcome to my personal guestbook</h1>
-    <p>This website is hosted on <a href="https://freenet.org" target="_blank">Freenet</a>.</p>
+    <p>
+      This website is a P2P decentralized guestbook hosted on
+      <a href="https://freenet.org" target="_blank">Freenet</a>.
+    </p>
     <p>
       Go to my
       <a href="/v1/contract/web/BQ1iZ75gvQUs69ZASMznK5tPZeG3JCSCrZh1rjX6mu39/" target="_blank"
         >personal website
       </a>
     </p>
+
     <p>Status: {{ status }}</p>
 
     <form @submit.prevent="send">

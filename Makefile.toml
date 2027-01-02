@@ -115,9 +115,25 @@ cwd = "ui"
 command = "bun"
 args = ["run", "dev"]
 
+[tasks.check-live-contract]
+private = true
+dependencies = ["contract"]
+script = '''
+set -e
+LOCAL=$(fdev get-contract-id --code "$WASM")
+LIVE=$(sed -n 's/^VITE_CONTRACT_KEY=//p' ui/.env.production)
+if [ "$LOCAL" != "$LIVE" ]; then
+  echo "Your local contract is not the live one:"
+  echo "  local: $LOCAL"
+  echo "  live:  $LIVE"
+  echo "Publish it and update ui/.env.production, or build from the live source."
+  exit 1
+fi
+'''
+
 [tasks.ui-build]
 description = "Build the UI to ui/dist"
-dependencies = ["key", "create-types", "ui-install"]
+dependencies = ["check-live-contract", "create-types", "ui-install"]
 cwd = "ui"
 command = "bun"
 args = ["run", "build"]
